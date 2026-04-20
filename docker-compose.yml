@@ -1,0 +1,65 @@
+version: "3.8"
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: openmetadata
+      MYSQL_DATABASE: openmetadata
+      MYSQL_USER: openmetadata
+      MYSQL_PASSWORD: openmetadata
+    ports:
+      - 3306:3306
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+  opensearch:
+    image: opensearchproject/opensearch:2.10.2
+    environment:
+      - discovery.type=single-node
+      - bootstrap.memory_lock=true
+      - "OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m"
+      - cluster.name=opensearch-cluster
+      - DISABLE_INSTALL_DEMO_CONFIG=true
+      - "plugins.security.disabled=true"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    ports:
+      - 9200:9200
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+
+  openmetadata:
+    image: openmetadata/openmetadata:0.14.0
+    environment:
+      - OMRS_DB_HOST=mysql
+      - OMRS_DB_PORT=3306
+      - OMRS_DB_USERNAME=openmetadata
+      - OMRS_DB_PASSWORD=openmetadata
+      - OMRS_DB_DATABASE=openmetadata
+      - OMRS_BOOTSTRAP_PASSWORD=admin
+      - OMRS_HOST=http://0.0.0.0:8585
+      - OPENMETADATA_MCP_ENABLED=true
+      - JAVA_OPTS=-Xmx1g
+    ports:
+      - 8585:8585
+    depends_on:
+      - mysql
+      - opensearch
+
+  bot:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    ports:
+      - "3000:3000"
+    depends_on:
+      - openmetadata
+    command: npm start
+
+volumes:
+  mysql-data:
+  opensearch-data:
