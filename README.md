@@ -42,7 +42,7 @@ flowchart LR
 ## Setup
 
 ```bash
-git clone <your-repo>
+git clone https://github.com/CoyoteClear340/Metabuddy-Slack-Bot
 cd metabuddy-slack-bot
 cp .env.example .env
 # Edit .env with your tokens
